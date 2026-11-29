@@ -1,7 +1,7 @@
 # PLC Snippets
 
 Bibliothèque de snippets automate façon Gists : LADDER, SCL et LIST (STL / AWL),
-avec génération du SCL depuis le LADDER, conversion des mnémoniques LIST allemand ↔ anglais
+avec génération du SCL et du LIST depuis le LADDER, conversion des mnémoniques LIST allemand ↔ anglais
 et export en source externe TIA Portal (.scl / .awl).
 Application de bureau Windows (Tauri 2 + React 19).
 
@@ -86,6 +86,7 @@ src/
 ├── core/ladder/         ← DSL LADDER, sans dépendance
 │   ├── parse.ts           lexer + parseur, erreurs ligne / colonne
 │   ├── scl.ts             génération du SCL équivalent
+│   ├── stl.ts             génération du LIST équivalent (S7-300/400, S7-1500)
 │   ├── layout.ts          mise en page du schéma (formes en pixels, adresse de chaque élément)
 │   ├── print.ts           arbre → texte DSL (utilisé par l'éditeur visuel)
 │   └── edit.ts            opérations d'édition : insérer, brancher, remplacer, supprimer
@@ -150,8 +151,8 @@ Le dossier peut vivre dans Nextcloud (synchronisation) et devenir un dépôt git
       inspecteur d'opérandes et de paramètres, synchronisé avec le texte DSL
 - [x] **8. Import / export et partage** : zip PLC Snippets (complet), sources TIA .scl / .awl
       (import et export), formats versionnés avec migrations
-- [~] **9.** SimaticML (fait, expérimental, à valider dans TIA), PLCopen XML (Machine Expert / CODESYS),
-      rendu Markdown des notes
+- [~] **9.** SimaticML (fait, validé en V20), PLCopen XML (fait, corps en ST, à valider dans
+      Machine Expert / CODESYS), rendu Markdown des notes
 
 L'icône est générée depuis `app-icon.png` : `npx tauri icon app-icon.png`.
 
@@ -180,14 +181,20 @@ Les zips sont contrôlés côté Rust (chemins hors archive refusés, taille pla
 |---|---|---|
 | Partager | PLC Snippets (.zip) | tout : variantes, notes, commentaires, tags |
 | TIA Portal | Source externe SCL (.scl) | SCL seul (généré depuis le LADDER si besoin) |
-| TIA Portal | Source externe LIST (.awl) | LIST seul, dans la mnémonique choisie |
+| TIA Portal | Source externe LIST (.awl) | LIST seul (généré depuis le LADDER si besoin), dans la mnémonique choisie |
 | TIA Portal | SimaticML (.xml), validé en V20 | LADDER : bloc LAD avec réseaux, titres, commentaires, interface |
-| Schneider / CODESYS | PLCopen XML | bientôt |
+| Schneider / CODESYS | PLCopen XML (.xml), à valider | interface, variables globales, code en ST (traduit du SCL) |
 
 Pour partager avec un ami : **toujours le zip** (le seul format complet).
 
 Dans TIA : *Sources externes* → *Ajouter un nouveau fichier externe* → clic droit → *Générer les blocs*.
 Un NETWORK devient une FC sans interface (ses variables globales doivent exister dans l'API).
+
+Dans CODESYS / Machine Expert : *Projet* → *Importer PLCopenXML*. Un FB devient un FUNCTION_BLOCK, une FC
+une FUNCTION (retour BOOL), un NETWORK un PROGRAM ; le corps est en ST, traduit du SCL (`#Locale` →
+`Locale`, `"Tag"` → `Tag`, `"T".TON(…)` → `T(…)`). Les variables API et les DB d'instance vont dans la
+liste globale `GVL_PLCSnippets`. Seuls les bits d'E/S gardent leur adresse (`%I0.0` → `%IX0.0`) : CODESYS
+numérote les mots autrement que TIA, les autres adresses sont notées en commentaire.
 
 ### SimaticML (LADDER ↔ TIA)
 
@@ -227,7 +234,13 @@ Mnémoniques, variables locales, mémentos (`M`), DB et constantes sont laissés
 
 ## Éditeur LADDER visuel
 
-Dans l'éditeur d'un snippet, section LADDER, onglet **Visuel** (l'onglet **Texte** reste disponible) :
+L'éditeur d'un snippet a deux zones : à gauche le **programme** (onglets LADDER / SCL / LIST, chacun
+avec son interrupteur « Généré depuis le LADDER »), à droite un **panneau** (Élément / Interface /
+Variables API / Problèmes). La barre du haut reste visible : **Infos** (titre, tags, type de bloc,
+CPU, notes), état des contrôles, **Enregistrer** (Ctrl+S). La bibliothèque se replie en rail pendant
+l'édition.
+
+Onglet LADDER, mode **Visuel** (le mode **Texte** reste disponible) :
 
 - **Ajouter** : glisser un symbole de la palette vers une zone bleue, ou **cliquer** le symbole puis la zone.
   - petites zones à gauche / à droite d'un élément : insertion **en série**
@@ -239,12 +252,57 @@ Dans l'éditeur d'un snippet, section LADDER, onglet **Visuel** (l'onglet **Text
   Boutons *Supprimer le rung* et *Supprimer le réseau* pour le reste.
 - **Branche parallèle autour de plusieurs éléments** : clic sur le premier, **Maj + clic** sur le dernier,
   puis *Branche parallèle autour* (ou glisser un symbole dans la zone sous la sélection).
-- **Modifier** : clic sur un élément, puis le bandeau du haut (opérande, NO/NC, paramètres de boîte).
+- **Modifier** : clic sur un élément, puis l'onglet **Élément** du panneau (opérande, NO/NC, paramètres de boîte,
+  variables API de l'élément à déclarer).
   Pas de guillemets à taper : `Moteur`, `Mot clé` ou `DB_Ligne.Marche` deviennent `"Moteur"`, `"Mot clé"`, `"DB_Ligne".Marche`.
-- **Commentaires** de réseau (sous le titre) et de rung (dans le bandeau) : écrits en `//` dans le fichier
+- **Problèmes** : onglet du panneau ; un clic sélectionne l'élément en cause dans le schéma.
+- **Annuler / rétablir** : Ctrl+Z / Ctrl+Y, ou les boutons ↶ ↷.
+- **Renommer une variable** : changer son nom dans l'onglet Interface ou Variables API, puis
+  *Renommer partout* pour le reporter dans le LADDER, le SCL et le LIST (pas dans les commentaires).
+- **Variables API depuis TIA** : *Importer .xlsx* dans l'onglet Variables API, avec une table exportée de TIA
+  (Variables API → Exporter). Les variables déjà déclarées récupèrent l'adresse et le commentaire manquants.
+- **Commentaires** de réseau (sous le titre) et de rung (dans le panneau) : écrits en `//` dans le fichier
   LADDER, rattachés à leur réseau ou rung, affichés sur le schéma et repris dans le SCL généré.
 
 Le texte DSL reste la référence : chaque modification visuelle le réécrit dans un format standard.
+
+### Simulation
+
+Sur la page d'un snippet, **▶ Simuler** fait tourner le LADDER en cycles, comme la CPU : chaque réseau
+dans l'ordre, les bobines écrites tout de suite. Le courant s'affiche sur le schéma (vert = il passe,
+pointillés = coupé) et les valeurs numériques à côté des opérandes.
+
+- **Forcer une entrée** : clic sur le contact dans le schéma, ou dans le pupitre (*Entrées*). Les
+  valeurs numériques (comparateurs, calculs) se saisissent au pupitre.
+- **Sorties et mémoires** : bobines, bits de front, sorties de boîtes, et l'état des instances
+  (`"T".ET`, `"C".CV`…).
+- Temporisations en temps réel (TON, TOF, TP, TONR), compteurs (CTU, CTD, CTUD), fronts P / N,
+  comparateurs, MOVE, ADD / SUB / MUL / DIV. **Pause** fige le temps ; **Réinitialiser** remet tout à zéro.
+
+C'est une aide pour relire la logique, pas PLCSIM : pas de types stricts (débordements, Real / Int),
+pas de temps de cycle réel, ni de périphérie. À valider sous PLCSIM ou sur la machine.
+
+## Bibliothèque, thème et raccourcis
+
+- **Imprimer / PDF** (menu ⋯ ou Ctrl+P sur la page d'un snippet) : fiche claire avec schéma, interface,
+  variables API, codes et notes. Pour un PDF : imprimante « Microsoft Print to PDF ».
+- **Nouveau snippet** (Ctrl+N) : partir de zéro ou d'un modèle (marche / arrêt, tempo, alarme, comptage,
+  seuils, FB moteur), puis adapter les noms et les adresses.
+- **Filtres** sous la recherche : type de bloc, langage, tags (cliquer un tag sur la page d'un snippet filtre
+  la bibliothèque). Un ⛔ signale les snippets dont le LADDER bloquerait l'export TIA.
+- **Accueil** : derniers modifiés, snippets à vérifier avant export, raccourcis.
+- Page d'un snippet, menu **⋯** : Dupliquer, Copier le LADDER, Ouvrir le dossier (explorateur), Supprimer.
+- **Thème clair / sombre** : bouton soleil / lune en haut de la bibliothèque (mémorisé).
+
+| Raccourci | Action |
+|---|---|
+| Ctrl+N | Nouveau snippet |
+| Ctrl+F | Rechercher dans la bibliothèque |
+| Ctrl+S | Enregistrer (éditeur) |
+| Ctrl+D | Dupliquer le snippet ouvert |
+| Ctrl+Z / Ctrl+Y | Annuler / rétablir dans l'éditeur LADDER (100 étapes) |
+| Ctrl+P | Imprimer le snippet ouvert (ou PDF) |
+| Suppr / Échap | Effacer / désélectionner dans le schéma LADDER |
 
 ## Ordre des snippets
 

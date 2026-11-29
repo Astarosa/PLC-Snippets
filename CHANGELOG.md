@@ -3,6 +3,55 @@
 Chaque version publiée a sa section `## vX.Y.Z`. Le workflow « Publier une version » en reprend le
 texte pour la release GitHub et pour la notification de mise à jour dans l'application.
 
+## v0.5.0
+
+- Nouvelle interface. L'éditeur a deux zones : le programme à gauche (onglets LADDER / SCL / LIST,
+  palette en barre d'outils) et un panneau à droite (élément sélectionné, interface, variables API,
+  problèmes). La barre du haut reste visible avec les infos du snippet, l'état des contrôles et
+  « Enregistrer ». La bibliothèque se replie pendant l'édition.
+- Thème clair, en plus du thème sombre (bouton soleil / lune, mémorisé).
+- Bibliothèque : filtres par type de bloc, langage et tag ; ⛔ sur les snippets dont le LADDER
+  bloquerait l'export. Accueil avec les derniers modifiés et les snippets à vérifier avant export.
+- Page d'un snippet : « Dupliquer », « Ouvrir le dossier » et les autres actions secondaires dans un
+  menu ⋯, tags cliquables pour filtrer la bibliothèque, interface et variables API côte à côte.
+- Raccourcis clavier : Ctrl+N (nouveau), Ctrl+F (rechercher), Ctrl+S (enregistrer), Ctrl+D (dupliquer).
+- Retour à l'accueil : titre « PLC Snippets » et icône maison, aussi dans la bibliothèque repliée.
+- Annuler / rétablir dans l'éditeur LADDER : Ctrl+Z, Ctrl+Y (ou Ctrl+Maj+Z), ou les boutons ↶ ↷.
+  Dans un champ de saisie, Ctrl+Z reste celui du champ.
+- Modifications non enregistrées : repère « ● non enregistré » dans l'éditeur, et confirmation avant
+  de le quitter (Annuler, autre page, accueil) ou de fermer la fenêtre de l'app.
+- Renommer une variable partout : après avoir changé un nom dans l'interface ou les variables API,
+  « Renommer partout » reporte le nouveau nom dans le LADDER, le SCL et le LIST écrits à la main
+  (#locale, "globale", aussi devant un membre). Les commentaires ne sont pas modifiés ; Ctrl+Z annule.
+- Importer des variables API depuis un .xlsx exporté de TIA (Variables API → Exporter) ou par
+  PLC Snippets : les nouvelles variables sont ajoutées, celles déjà déclarées gardent leur type et
+  récupèrent l'adresse et le commentaire qui leur manquaient.
+- Modèles de snippet : « Nouveau snippet » (Ctrl+N) propose un point de départ — vide, marche / arrêt
+  avec auto-maintien, temporisation TON, alarme avec acquittement, comptage sur front, seuils sur une
+  mesure, FB moteur. Chaque modèle vient avec son LADDER, ses variables API et le SCL généré.
+- Simulation du LADDER : bouton « ▶ Simuler » sur la page d'un snippet. Le programme tourne en cycles,
+  le courant s'affiche sur le schéma (vert = passe, pointillés = coupé), les valeurs à côté des opérandes.
+  Les entrées se forcent au pupitre ou d'un clic sur un contact ; temporisations (TON, TOF, TP, TONR),
+  compteurs, fronts, comparateurs, MOVE et calculs sont simulés. Pause et réinitialisation.
+- Imprimer / PDF (menu ⋯ ou Ctrl+P sur la page d'un snippet) : fiche en thème clair avec le schéma,
+  l'interface, les variables API, chaque variante de code et les notes. Pour un PDF, choisir
+  « Microsoft Print to PDF » dans la fenêtre d'impression.
+- Export PLCopen XML (Schneider / CODESYS) pour CODESYS et Machine Expert : un FB devient un
+  FUNCTION_BLOCK, une FC une FUNCTION, un NETWORK un PROGRAM, corps en ST traduit du SCL. Variables API
+  et DB d'instance dans une liste globale ; bits d'E/S avec leur adresse (%IX0.0), autres adresses en
+  commentaire (numérotation différente de TIA). À valider dans Machine Expert.
+- Correction : les constantes en base 16 / 2 (`16#FF`, `2#1010`) sont acceptées dans le LADDER, comme
+  l'annonçait la documentation.
+- Génération du LIST (STL / AWL) depuis le LADDER, comme pour le SCL : case « Générer le LIST
+  automatiquement », dans la mnémonique choisie (allemand ou anglais). Contacts, branches, bobines,
+  fronts, comparateurs, MOVE / calculs et appels de temporisations / compteurs. Les types des
+  comparaisons et calculs (I / D / R) viennent de l'interface et des variables API ; un type inconnu
+  est signalé. Une boîte dans une branche parallèle est exécutée avant la logique du rung, avec sa
+  propre condition ; sa sortie sert ensuite de contact (refusé seulement après un front ou une autre
+  boîte sur le même chemin, avec un message clair).
+- Export « Source externe LIST (.awl) » possible pour un snippet qui n'a que du LADDER : le LIST est
+  généré à l'export, avec un réseau TIA par réseau LADDER.
+
 ## v0.4.0
 
 - Détection des erreurs dans le LADDER avant l'export vers TIA. Les erreurs (opérande « ??? »,

@@ -5,6 +5,7 @@ import {
   type SnippetInterface,
   type Variable,
 } from "../../core/snippet/schema";
+import { nameFieldHandlers } from "./nameField";
 
 const input =
   "w-full rounded border border-slate-700 bg-slate-950 px-2 py-1 font-mono text-[13px] text-slate-100 focus:border-sky-600 focus:outline-none";
@@ -18,10 +19,16 @@ export function InterfaceEditor({
   blockType,
   value,
   onChange,
+  compact = false,
+  onRenamed,
 }: {
   blockType: BlockType;
   value: SnippetInterface;
   onChange: (value: SnippetInterface) => void;
+  /** Panneau étroit : chaque variable sur deux lignes (nom / type, puis valeur / commentaire). */
+  compact?: boolean;
+  /** Nom d'une variable modifié (à la sortie du champ). */
+  onRenamed?: (from: string, to: string) => void;
 }) {
   const keys = interfaceSectionsFor(blockType);
   if (keys.length === 0) {
@@ -49,7 +56,7 @@ export function InterfaceEditor({
             </button>
           </div>
           {value[key].length > 0 && (
-            <div className="grid grid-cols-[1fr_1fr_1fr_2fr_auto] gap-1.5">
+            <div className={compact ? "space-y-1.5" : "grid grid-cols-[1fr_1fr_1fr_2fr_auto] gap-1.5"}>
               {value[key].map((row, i) => {
                 const set = (patch: Partial<Variable>) =>
                   update(
@@ -57,13 +64,21 @@ export function InterfaceEditor({
                     value[key].map((r, j) => (j === i ? { ...r, ...patch } : r)),
                   );
                 return (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: lignes éditées en place, sans identifiant
-                  <div key={i} className="contents">
+                  <div
+                    // biome-ignore lint/suspicious/noArrayIndexKey: lignes éditées en place, sans identifiant
+                    key={i}
+                    className={
+                      compact
+                        ? "relative grid grid-cols-2 gap-1 rounded-md border border-slate-800 p-1.5 pr-8"
+                        : "contents"
+                    }
+                  >
                     <input
                       className={input}
                       placeholder="Nom"
                       value={row.name}
                       onChange={(e) => set({ name: e.target.value })}
+                      {...nameFieldHandlers(onRenamed)}
                     />
                     <input
                       className={input}
@@ -92,7 +107,8 @@ export function InterfaceEditor({
                           value[key].filter((_, j) => j !== i),
                         )
                       }
-                      className="px-2 text-slate-500 hover:text-red-400"
+                      aria-label="Supprimer la ligne"
+                      className={`px-2 text-slate-500 hover:text-red-400 ${compact ? "absolute top-1.5 right-0" : ""}`}
                     >
                       ✕
                     </button>
