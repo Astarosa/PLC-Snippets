@@ -3,6 +3,18 @@
 Chaque version publiée a sa section `## vX.Y.Z`. Le workflow « Publier une version » en reprend le
 texte pour la release GitHub et pour la notification de mise à jour dans l'application.
 
+Une puce par changement, de préférence sous la forme « Titre : détail » : l'application affiche le
+titre en gras et déplie le détail d'un clic. « ★ » en tête met le changement en avant dans la
+notification (trois au plus) ; « Correction : » en tête le range avec les corrections.
+
+## v0.6.0
+
+- ★ Nouveautés plus lisibles : quand une mise à jour est disponible, la notification résume les
+  changements phares et « Voir les N changements » ouvre un panneau. Chaque changement a un titre
+  en gras ; un clic déplie son détail. Les corrections sont regroupées à part, le `code` et les
+  raccourcis (Ctrl+S) sont mis en forme. « Mettre à jour » et « Plus tard » restent accessibles
+  depuis le panneau, Échap le ferme.
+
 ## v0.5.0
 
 - Nouvelle interface. L'éditeur a deux zones : le programme à gauche (onglets LADDER / SCL / LIST,
