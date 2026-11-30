@@ -44,3 +44,13 @@ export const CollapseIcon = () => (
     <path d="M15 18l-6-6 6-6" />
   </svg>
 );
+export const CloseIcon = () => (
+  <svg {...base} aria-hidden="true">
+    <path d="M6 6l12 12M18 6 6 18" />
+  </svg>
+);
+export const ChevronRightIcon = () => (
+  <svg {...base} width={14} height={14} strokeWidth={2.4} aria-hidden="true">
+    <path d="m9 6 6 6-6 6" />
+  </svg>
+);
